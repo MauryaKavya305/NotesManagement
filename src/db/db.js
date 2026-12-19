@@ -1,4 +1,6 @@
+// acquire mongoose to connect nodejs with mongodb
 const mongoose = require('mongoose');
+// acquire dotenv to read env file data
 require('dotenv').config();
 
 async function connectDB() {
