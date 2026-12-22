@@ -1,5 +1,9 @@
 // logic will be written by following the user model
 const userModel = require('../models/user.models');
+// used to encrypt the password for security purposes
+const bcrypt = require('bcryptjs');
+// tokens for authentication purposes
+const jwt = require('jsonwebtoken');
 
 
 async function registerUser(req, res) {
@@ -7,12 +11,12 @@ async function registerUser(req, res) {
     const {username, email, password} = req.body;
 
     // username should be given and non empty and non-spacable
-    if(username.trim() === "" || !username) {
+    if (!username || username.trim() === "") {
         return res.status(400).json({message: "Please enter a valid username"});
     }
 
     // email should be given and non-empty
-    if(email.trim() === "" || !email) {
+    if(!email || email.trim() === "") {
         return res.status(400).json({message: "Please enter a valid email"});
     }
 
@@ -40,12 +44,21 @@ async function registerUser(req, res) {
         return res.status(400).json({message: "Please enter a valid password"});
     }
 
+    // hashing the password
+    const hash = await bcrypt.hash(password, 10);
+
     // if not exist, then create a new user and store in database
     const newUser = await userModel.create({
         username: username,
         email: email,
-        password: password
+        password: hash
     })
+
+    const token = jwt.sign({
+        id: newUser._id
+    }, process.env.JWT_SECRET_KEY);
+
+    const cookie = res.cookie('token', token);
 
     res.status(201).json({
         message: "User created successfully",
@@ -59,4 +72,46 @@ async function registerUser(req, res) {
   }
 }
 
-module.exports = {registerUser}
+async function loginUser(req, res) {
+  try {
+    const {username, email, password} = req.body;
+
+    // check the user existence by these credentials
+    const user = await userModel.findOne({
+        $or: [{username}, {email}]
+    });
+
+    if(!user) {
+        return res.status(401).json({message: "Invalid credentials"});
+    }
+
+    // compare your typed password with the encrypted saved password
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+
+    if(!isPasswordValid) {
+        return res.status(401).json({message: "Invalid credentials"})
+    }
+
+    const token = jwt.sign({
+        id: user._id
+    }, process.env.JWT_SECRET_KEY);
+
+    const cookie = res.cookie('token', token);
+
+    res.status(200).json({
+        message: "User logged in successfully",
+        username: user.username,
+        email: user.email
+    })
+ } catch(error) {
+    console.error("Error: ", error);
+    return res.status(500).json({message: "Internal Server Error"});
+ }
+}
+
+async function logoutUser(req, res) {
+    res.clearCookie("token");
+    res.status(200).json({message: "User logged out successfully"});
+}
+
+module.exports = {registerUser, loginUser, logoutUser}
