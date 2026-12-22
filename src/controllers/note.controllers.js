@@ -1,4 +1,6 @@
+const { Mongoose } = require('mongoose');
 const noteModel = require('../models/note.models');
+const { options } = require('../app');
 
 async function createNote(req, res) {
     try {
@@ -27,4 +29,54 @@ async function createNote(req, res) {
     
 }
 
-module.exports = {createNote};
+async function editNote(req, res) {
+    try {
+        // to edit the note, i will find that note id
+        // req.params is object, so we will do {noteId}
+        const {noteId} = req.params;
+
+        // edit needs to be made in either title or content
+        const {title, content} = req.body;
+
+        // Create an object that contains only the fields to update
+        const updateData = {};
+
+        // if title needs to be changed, then it will be updated
+        if (title !== undefined) {
+            updateData.title = title.trim();
+        }
+
+        // if content needs to be changed, then it will be updated
+        if (content !== undefined) {
+            updateData.content = content;
+        }
+
+        // create the updated note
+        const updatedNote = await noteModel.findByIdAndUpdate(
+            noteId,
+            updateData,
+            {
+                returnDocument: "after",          // Return the updated document
+                runValidators: true // Apply schema validations
+            }
+        );
+
+        // Note not found
+        if (!updatedNote) {
+            return res.status(404).json({
+                message: "Note not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Note updated successfully",
+            note: updatedNote
+        });
+
+    } catch(error) {
+        console.error("Error: ", error);
+        return res.status(500).json({message: "Internal Server Error"});
+    }
+}
+
+module.exports = {createNote, editNote};
