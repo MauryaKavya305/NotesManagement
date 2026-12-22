@@ -12,7 +12,9 @@ app.use(CookieParser());
 
 // using routes
 const userRoutes = require('./routes/user.routes');
-
 app.use('/api/user', userRoutes);
+
+const noteRoutes = require('./routes/note.routes');
+app.use('/api/note', noteRoutes);
 
 module.exports = app;
