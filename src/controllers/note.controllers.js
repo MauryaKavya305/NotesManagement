@@ -79,4 +79,57 @@ async function editNote(req, res) {
     }
 }
 
-module.exports = {createNote, editNote};
+async function getNote(req, res) {
+    try {
+        const {noteId} = req.params;
+        const note = await noteModel.findById(noteId);
+        return res.status(200).json({
+            message: "Note fetched successfully",
+            note: note
+        });
+
+    } catch(error) {
+        console.error("Error: ", error);
+        return res.status(500).json({message: "Internal Server Error"});
+    }
+}
+
+async function getAllNotes(req, res) {
+    try {
+        // Fetch all notes from the database
+        const notes = await noteModel.find();
+        return res.status(200).json({
+            message: "Notes fetched successfully",
+            notes: notes
+        });
+
+    } catch (error) {
+        console.error("Error: ", error);
+        return res.status(500).json({message: "Internal Server Error"});
+    }
+}
+
+async function deleteNote(req, res) {
+    try {
+        // Get the note ID from the URL
+        const { noteId } = req.params;
+
+        // Delete the note
+        const deletedNote = await noteModel.findByIdAndDelete(noteId);
+
+        // Check if the note existed
+        if (!deletedNote) {
+            return res.status(404).json({message: "Note not found"});
+        }
+
+        return res.status(200).json({
+            message: "Note deleted successfully",
+            note: deletedNote
+        });
+    } catch (error) {
+        console.error("Error: ", error);
+        return res.status(500).json({message: "Internal Server Error"});
+    }
+}
+
+module.exports = {createNote, editNote, getNote, getAllNotes, deleteNote};
